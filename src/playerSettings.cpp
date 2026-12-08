@@ -60,10 +60,7 @@ void PlayerSettings::setPlaybackSpeed(double newSpeed)
     validateSettings();
 }
 
-void PlayerSettings::toggleFullscreen()
-{
-    fullscreen = !fullscreen;
-}
+
 
 void PlayerSettings::setFullscreen(bool Fullscreen)
 {
@@ -145,15 +142,6 @@ void PlayerSettings::setCustomResolution(int newWidth, int newHeight)
     {
         std::cerr << "Rezolutie invalida: " << newWidth << "x" << newHeight << "\n";
     }
-}
-
-void PlayerSettings::resetDefaults()
-{
-    volume = 10;
-    playbackSpeed = 1;
-    resolutionWidth = 1280;
-    resolutionHeight = 720;
-    fullscreen = false;
 }
 
 int PlayerSettings::getVolume() const

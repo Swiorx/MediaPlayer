@@ -68,11 +68,9 @@ public:
     unsigned int getAudioSampleRate() const;
     unsigned int getAudioChannels() const;
     unsigned int getTotalVideoSamples() const;
-    unsigned int getNextVideoSampleIdx() const;
     float getPlaybackProgress() const;
     bool hasCurrentFrame() const;
     const uint8_t *getFrameData() const;
-    const std::vector<uint8_t> &getCurrentFrameRGBA() const;
 
     friend std::ostream &operator<<(std::ostream &os, const MediaDecoder &decoder);
 };

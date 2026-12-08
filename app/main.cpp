@@ -8,6 +8,7 @@
 #include "playlistManager.h"
 #include "mediaDecoder.h"
 #include "mediaExceptions.h"
+#include "podcastEpisode.h"
 #include "mediaFactory.h"
 #include <cstdint>
 #include <cstddef>
@@ -73,7 +74,7 @@ int main()
                     int deltaVol = 5;
                     double vitezaNoua = 1.0;
                     std::string presetNou;
-                    std::cout << "Introduceti deltaVol, vitezaNoua, presetNou (ex: 5 1.0 HD) sau 'back': ";
+                    std::cout << "Introduceti deltaVol" << "nivel permis: " << PlayerSettings::getMinVolume() << "-" << PlayerSettings::getMaxVolume() << ", vitezaNoua, presetNou (ex: 5 1.0 HD) sau 'back': ";
                     if (std::string firstToken; !(std::cin >> firstToken) || firstToken == "back") continue;
                     if (std::cin >> deltaVol >> vitezaNoua >> presetNou)
                     {

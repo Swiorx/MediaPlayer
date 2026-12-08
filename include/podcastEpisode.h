@@ -29,7 +29,6 @@ public:
     bool supportsVisualPlayback() const override;
     void preparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
 
-    void updateResumeOffset(int seconds);
     int getRemainingSeconds() const;
 };
 #endif //OOP_PODCASTEPISODE_H

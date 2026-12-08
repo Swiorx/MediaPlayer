@@ -462,11 +462,6 @@ unsigned int MediaDecoder::getTotalVideoSamples() const
     return totalVideoSamples;
 }
 
-unsigned int MediaDecoder::getNextVideoSampleIdx() const
-{
-    return nextVideoSampleIdx;
-}
-
 float MediaDecoder::getPlaybackProgress() const
 {
     if (totalVideoSamples > 0)
@@ -486,10 +481,6 @@ const uint8_t *MediaDecoder::getFrameData() const
     return currentFrameRGBA.data();
 }
 
-const std::vector<uint8_t> &MediaDecoder::getCurrentFrameRGBA() const
-{
-    return currentFrameRGBA;
-}
 
 std::ostream &operator<<(std::ostream &os, const MediaDecoder &decoder)
 {

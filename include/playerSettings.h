@@ -20,14 +20,12 @@ public:
     void adjustVolume(int delta);
     void setVolume(int newVolume);
     void setPlaybackSpeed(double newSpeed);
-    void toggleFullscreen();
     void setFullscreen(bool Fullscreen);
     void applyResolutionPreset(const std::string &presetName);
     int calculateEffectiveDuration(int rawSeconds) const;
 
     void setCustomResolution(int newWidth, int newHeight);
     void applyAudioVisualProfile(int deltaVol, double newSpeed, const std::string &presetName, bool fullscreenFlag);
-    void resetDefaults();
     void displayPlayerScreen(const std::string &title, const std::string &codec, int totalDuration, int elapsedSeconds = 0, std::ostream &os = std::cout) const;
     bool playRay(const std::string &title, const std::string &codec, int durationVal, bool interactive = false, const std::string &filePath = "") const;
 

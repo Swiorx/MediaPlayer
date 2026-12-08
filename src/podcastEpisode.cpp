@@ -52,14 +52,6 @@ void PodcastEpisode::preparePlayback(const PlayerSettings& settings, std::ostrea
     os << "Pregatire podcast (" << showName << " #" << episodeNumber << ") Reluare de la " << resumeOffsetSec << "s" << "Timp ramas la viteza " << settings.getPlaybackSpeed() << "x: " << remainingDuration << "s" << "\n";
 }
 
-void PodcastEpisode::updateResumeOffset(int seconds)
-{
-    if (seconds < 0 || seconds >= getDuration())
-    {
-        throw InvalidMediaException(showName, "Timp de resume in afara duratei episodului");
-    }
-    resumeOffsetSec = seconds;
-}
 
 int PodcastEpisode::getRemainingSeconds() const
 {
