@@ -90,6 +90,24 @@ void PlayerSettings::applyResolutionPreset(const std::string &presetName)
     else std::cerr << "Preset necunoscut: " << presetName << "\n";
 }
 
+void PlayerSettings::applyAudioVisualProfile(int deltaVol, double newSpeed, const std::string& presetName, bool fullscreenFlag)
+{
+    adjustVolume(deltaVol);
+    setPlaybackSpeed(newSpeed);
+    applyResolutionPreset(presetName);
+    setFullscreen(fullscreenFlag);
+}
+
+int PlayerSettings::getMinVolume()
+{
+    return 0;
+}
+
+int PlayerSettings::getMaxVolume()
+{
+    return 100;
+}
+
 std::string PlayerSettings::getResolutionPreset() const
 {
     if (resolutionWidth == 1920 && resolutionHeight == 1080)
@@ -224,9 +242,11 @@ bool PlayerSettings::playRay(const std::string& title, const std::string& codec,
                               codec.find("h264") != std::string::npos ||
                               codec.find("video") != std::string::npos);
 
+    const bool useMediaDecoder = isVideoFile || (title.find(".m4b") != std::string::npos || filePath.find(".m4b") != std::string::npos || codec.find("m4b") != std::string::npos);
+
     if (!filePath.empty() && std::filesystem::exists(filePath) && std::filesystem::file_size(filePath) > 0)
     {
-        if (isVideoFile)
+        if (useMediaDecoder)
         {
             streamCtx.open(filePath);
             if (streamCtx.hasCurrentFrame() && streamCtx.getVideoWidth() > 0 && streamCtx.getVideoHeight() > 0)
@@ -451,10 +471,10 @@ bool PlayerSettings::playRay(const std::string& title, const std::string& codec,
             {
                 SeekMusicStream(music, currentProgress * GetMusicTimeLength(music));
             }
-            else if (videoTextureLoaded)
+            else if (videoTextureLoaded || aacStreamLoaded)
             {
                 streamCtx.seekToRatio(currentProgress);
-                if (streamCtx.hasCurrentFrame())
+                if (streamCtx.hasCurrentFrame() && videoTextureLoaded)
                 {
                     UpdateTexture(videoTexture, streamCtx.getFrameData());
                 }

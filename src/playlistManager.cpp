@@ -9,14 +9,60 @@
 #include <algorithm>
 #include <ostream>
 #include <sstream>
+#include "mediaExceptions.h"
+#include "mediaFactory.h"
+#include <numeric>
 
 
 
-
-PlaylistManager::PlaylistManager(const std::string &configFile, const PlayerSettings &settings) : configFile(configFile), folderPath("./media"), favouritePlaylist("Playlist favorit", true), settings(settings)
+PlaylistManager::PlaylistManager(std::string configFile, const PlayerSettings &settings) : configFile(std::move(configFile)), folderPath("./media"), favouritePlaylist("Playlist favorit", true), settings(settings)
 {
     loadDefaultConfig();
     updateMediaList();
+}
+
+PlaylistManager::PlaylistManager(const PlaylistManager &other)
+    : configFile(other.configFile),
+      folderPath(other.folderPath),
+      currentMedia(other.currentMedia ? other.currentMedia->clone() : nullptr),
+      favouritePlaylist(other.favouritePlaylist),
+      savedPlaylists(other.savedPlaylists),
+      settings(other.settings)
+{
+    mediaList.reserve(other.mediaList.size());
+    for (const auto &item : other.mediaList)
+    {
+        if (item)
+        {
+            mediaList.push_back(item->clone());
+        }
+    }
+    for (const auto &item : other.mediaPlaylist)
+    {
+        if (item)
+        {
+            mediaPlaylist.push_back(item->clone());
+        }
+    }
+}
+
+PlaylistManager &PlaylistManager::operator=(PlaylistManager other)
+{
+    swap(*this, other);
+    return *this;
+}
+
+void swap(PlaylistManager &first, PlaylistManager &second) noexcept
+{
+    using std::swap;
+    swap(first.configFile, second.configFile);
+    swap(first.folderPath, second.folderPath);
+    swap(first.mediaList, second.mediaList);
+    swap(first.mediaPlaylist, second.mediaPlaylist);
+    swap(first.currentMedia, second.currentMedia);
+    swap(first.favouritePlaylist, second.favouritePlaylist);
+    swap(first.savedPlaylists, second.savedPlaylists);
+    swap(first.settings, second.settings);
 }
 
 void PlaylistManager::loadDefaultConfig()
@@ -81,9 +127,11 @@ void PlaylistManager::loadDefaultConfig()
                     settings.applyResolutionPreset(value);
                 }
             }
-            catch (...) {}
+            catch (const std::exception &e)
+            {
+                std::cerr << "Avertisment configuratie (" << key << " " << e.what() << ")\n";
+            }
         }
-        file.close();
         if (folderPath.empty())
         {
             folderPath ="./media";
@@ -96,11 +144,14 @@ void PlaylistManager::loadDefaultConfig()
     }
 }
 
-bool PlaylistManager::saveConfig(const std::string& path) const
+void PlaylistManager::saveConfig(const std::string& path) const
 {
     const std::string &targetPath = path.empty() ? configFile : path;
     std::ofstream outFile(targetPath, std::ios::trunc);
-    if (!outFile.is_open()) return false;
+    if (!outFile.is_open())
+    {
+        throw FileIOException(targetPath, "Nu s-a putut deschide fisierul de configuratie pentru salvare");
+    }
     outFile << "FOLDER=" << folderPath << "\n";
     outFile << "VOLUME=" << settings.getVolume() << "\n";
     outFile << "SPEED=" << settings.getPlaybackSpeed() << "\n";
@@ -108,7 +159,6 @@ bool PlaylistManager::saveConfig(const std::string& path) const
     outFile << "HEIGHT=" << settings.getResolutionHeight() << "\n";
     outFile << "FULLSCREEN=" << (settings.isFullscreen() ? "1" : "0") << "\n";
     outFile << "PRESET=" << settings.getResolutionPreset() << "\n";
-    return outFile.good();
 }
 
 void PlaylistManager::updateFolderPath(const std::string& newPath)
@@ -126,7 +176,8 @@ void PlaylistManager::updateMediaList()
     try
     {
         const std::filesystem::path parentMedia = std::filesystem::current_path().parent_path() / "media";
-        if (std::filesystem::exists(parentMedia) && std::filesystem::exists(folderPath)) {
+        if (std::filesystem::exists(parentMedia) && std::filesystem::exists(folderPath))
+        {
             std::error_code ec;
             std::filesystem::copy(parentMedia, folderPath, std::filesystem::copy_options::skip_existing, ec);
         }
@@ -135,57 +186,187 @@ void PlaylistManager::updateMediaList()
         {
             for (const auto& entry : std::filesystem::directory_iterator(folderPath))
             {
-                if (entry.is_regular_file())
+                if (!entry.is_regular_file())
                 {
-                    std::string extension = entry.path().extension().string();
-                    std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char c){return std::tolower(c); });
-                    if (extension == ".mp3" || extension == ".wav" || extension == ".mp4" || extension == ".mkv")
-                    {
-                        const std::string fileName = entry.path().stem().string();
-                        const std::string filePathString = entry.path().string();
-                        int sizeKB = static_cast<int>(std::filesystem::file_size(entry.path()) / 1024);
-                        if (sizeKB <= 0)
-                        {
-                            sizeKB = 256;
-                        }
-
-                        const int estimatedDuration = (extension == ".mp4" || extension == ".mkv") ? (sizeKB / 16 + 30) : sizeKB / 8 + 60;
-
-                        mediaFile newFile(fileName, filePathString, extension, estimatedDuration, sizeKB);
-                        newFile.scanMedia();
-                        mediaList.push_back(newFile);
-                        mediaPlaylist.push(newFile);
-                    }
+                    continue;
                 }
+                std::string extension = entry.path().extension().string();
+                std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char c){return std::tolower(c); });
+                if (!mediaFactory::isExtensionSupported(extension)) continue;
+
+                const std::string fileName = entry.path().stem().string();
+                const std::string filePathString = entry.path().string();
+                int sizeKB = static_cast<int>(std::filesystem::file_size(entry.path()) / 1024);
+                if (sizeKB <= 0)
+                {
+                    sizeKB = 256;
+                }
+
+                const int estimatedDuration = (extension == ".mp4" || extension == ".mkv") ? (sizeKB / 16 + 30) : sizeKB / 8 + 60;
+
+                auto newFile = mediaFactory::createFromExtension(fileName, filePathString, extension, estimatedDuration, sizeKB);
+                if (!newFile) continue;
+
+                newFile->scanMedia();
+                addMediaToLibrary(std::move(newFile));
             }
-        }
-        else
-        {
-            std::cerr<<"Directorul nu exista" << "\n";
         }
     }
     catch (const std::filesystem::filesystem_error& e)
     {
-        std::cerr<<"Eroare la parcurgerea directorului" << e.what() << "\n";
+        throw FileIOException(folderPath, std::string("Eroare la parcurgerea directorului: ") + e.what());
     }
 }
 
-void PlaylistManager::addMediaToLibrary(const mediaFile& file)
+void PlaylistManager::loadCatalog(const std::string &catalogPath, Playlist &targetPlaylist)
 {
-    mediaList.push_back(file);
-    mediaPlaylist.push(file);
+    std::ifstream catalogIn(catalogPath);
+    if (!catalogIn.is_open())
+    {
+        throw FileIOException(catalogPath, "Nu s-a putut deschide catalogul media");
+    }
+
+    std::string line;
+    while (std::getline(catalogIn, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+        {
+            line.pop_back();
+        }
+        if (line.empty() || line.front() == '#')
+        {
+            continue;
+        }
+
+        std::istringstream iss(line);
+        std::string name, path, type, durStr, sizeStr;
+        if (std::getline(iss, name, '|') &&
+            std::getline(iss, path, '|') &&
+            std::getline(iss, type, '|') &&
+            std::getline(iss, durStr, '|') &&
+            std::getline(iss, sizeStr, '|'))
+        {
+            try
+            {
+                const int duration = std::stoi(durStr);
+                const int sizeKB = std::stoi(sizeStr);
+                auto item = mediaFactory::createFromExtension(name, path, type, duration, sizeKB);
+                if (!item)
+                {
+                    continue;
+                }
+                item->scanMedia();
+                targetPlaylist.addFile(item->clone());
+                addMediaToLibrary(std::move(item));
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Avertisment catalog (" << name << "): " << e.what() << "\n";
+            }
+        }
+    }
+}
+
+void PlaylistManager::loadPlaylistsFile(const std::string &playlistsPath)
+{
+    std::ifstream in(playlistsPath);
+    if (!in.is_open())
+    {
+        throw FileIOException(playlistsPath, "Nu s-a putut deschide fisierul de playlist-uri.");
+    }
+
+    savedPlaylists.clear();
+    std::string line;
+    while (std::getline(in, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+        {
+            line.pop_back();
+        }
+        if (line.empty() || line.front() == '#')
+        {
+            continue;
+        }
+        std::istringstream iss(line);
+        std::string plName, repeatStr, itemsCsv;
+        if (std::getline(iss, plName, '|') &&
+            std::getline(iss, repeatStr, '|') &&
+            std::getline(iss, itemsCsv, '|'))
+        {
+            Playlist pl(plName, repeatStr == "1");
+            std::istringstream itemStream(itemsCsv);
+            std::string itemName;
+            while (std::getline(itemStream, itemName, ','))
+            {
+                for (const auto &media : mediaList)
+                {
+                    if (media && media->getFileName() == itemName)
+                    {
+                        pl.addFile(media->clone());
+                        break;
+                    }
+                }
+            }
+            savedPlaylists.push_back(std::move(pl));
+        }
+    }
+}
+
+const mediaFile *PlaylistManager::playNextInQueue(std::ostream &os)
+{
+    if (mediaPlaylist.empty())
+    {
+        os << "Coada este goala\n";
+        currentMedia.reset();
+        return nullptr;
+    }
+    currentMedia = std::move(mediaPlaylist.front());
+    mediaPlaylist.pop_front();
+
+    currentMedia->scanMedia();
+    currentMedia->preparePlayback(settings, os);
+    settings.displayPlayerScreen(
+        currentMedia->getFileName() + currentMedia->getFileType(),
+        currentMedia->getCodecName(),
+        currentMedia->getDuration(),
+        0,
+        os);
+    os << "Element din coada: " << *currentMedia;
+    return currentMedia.get();
+}
+
+void PlaylistManager::addMediaToLibrary(std::unique_ptr<mediaFile> file)
+{
+    if (!file) return;
+
+    mediaPlaylist.push_back(file->clone());
+    mediaList.push_back(std::move(file));
+}
+
+void PlaylistManager::addMediaToLibrary(const mediaFile &file)
+{
+    addMediaToLibrary(file.clone());
 }
 
 void PlaylistManager::addFavouriteByName(const std::string& fileName)
 {
     for (const auto &file : mediaList)
     {
-        if (file.getFileName() == fileName)
+        if (file && file->getFileName() == fileName)
         {
-            favouritePlaylist.addFile(file);
+            favouritePlaylist.addFile(file->clone());
             return;
         }
     }
+}
+
+const mediaFile* PlaylistManager::selectTrackByIndex(std::size_t index, std::ostream& os)
+{
+    if (index >= mediaList.size() || !mediaList[index]) return nullptr;
+
+    currentMedia = mediaList[index]->clone();
+    currentMedia->preparePlayback(settings, os);
+    return currentMedia.get();
 }
 
 bool PlaylistManager::removeFavouriteByName(const std::string& fileName)
@@ -193,42 +374,22 @@ bool PlaylistManager::removeFavouriteByName(const std::string& fileName)
     return favouritePlaylist.removeFile(fileName);
 }
 
-mediaFile PlaylistManager::playNextInQueue(std::ostream &os)
-{
-    if (mediaPlaylist.empty())
-    {
-        os << "Coada este goala" << "\n";
-        return mediaFile();
-    }
-    mediaFile  current = mediaPlaylist.front();
-    mediaPlaylist.pop();
-
-    current.scanMedia();
-
-    const int realDuration = settings.calculateEffectiveDuration(current.getDuration());
-    settings.displayPlayerScreen(current.getFileName() + current.getFileType(), current.getCodecName(), current.getDuration(), 0);
-    os << "Element din coada: " << current << "Durata la viteza curenta: " << realDuration << "s" << "\n";
-    return current;
-}
-
 int PlaylistManager::getEffectiveLibraryDuration() const
 {
-    int totalSeconds = 0;
-    for (const auto &file : mediaList)
+    const int totalSeconds = std::accumulate(mediaList.begin(), mediaList.end(), 0,[](int sum, const std::unique_ptr<mediaFile> &file)
     {
-        totalSeconds += file.getDuration();
-    }
+        return sum + (file ? file->getDuration() : 0);
+    });
+
     return settings.calculateEffectiveDuration(totalSeconds);
 }
 
 int PlaylistManager::getLibraryTotalSizeKB() const
 {
-    int total = 0;
-    for (const auto &f : mediaList)
+    return std::accumulate(mediaList.begin(), mediaList.end(), 0,[](int sum, const std::unique_ptr<mediaFile> &file)
     {
-        total += f.getFileSize();
-    }
-    return total;
+        return sum + (file ? file->getFileSize() : 0);
+    });
 }
 
 int PlaylistManager::getQueueCount() const
@@ -238,24 +399,24 @@ int PlaylistManager::getQueueCount() const
 
 void PlaylistManager::clearQueue()
 {
-    std::queue<mediaFile> emptyQueue;
-    std::swap(mediaPlaylist,emptyQueue);
+    mediaPlaylist.clear();
 }
 
 void PlaylistManager::printLibrarySummary(std::ostream& os) const
 {
-    int videoCount = 0;
-    int audioCount = 0;
-    for (const auto &f : mediaList)
-        if (f.isVideo()) videoCount++;
-    else if (f.isAudio()) audioCount++;
+    int videoCount = static_cast<int>(std::count_if(mediaList.begin(), mediaList.end(),[](const std::unique_ptr<mediaFile> &file)
+    {
+        return file && file->supportsVisualPlayback();
+    }));
+    const int audioCount = static_cast<int>(mediaList.size()) - videoCount;
 
     os << "Cale director: " << folderPath << "\n";
     os << "Fisiere video: " << videoCount << " Fisiere Audio: " << audioCount << "\n";
     os << "Spatiu total ocupat: " << getLibraryTotalSizeKB() << "KB" << "\n";
     os << "Durata totala: " << getEffectiveLibraryDuration() << "s la viteza " << settings.getPlaybackSpeed() << "\n";
-    os << "Elemente in coada: " << mediaPlaylist.size() << "\n";
-    os << "Elemente favorite: " << favouritePlaylist.getFiles().size() << "\n";
+    os << "Obiecte mediaFile: " << mediaFile::getTotalMediaCreated() << "\n";
+    os << "Obiecte mediaFile active: " << mediaFile::getActiveMediaCount() << "\n";
+    os << "Playlisturi salvate: " << savedPlaylists.size() << "\n";
 }
 
 const std::string& PlaylistManager::getFolderPath() const
@@ -263,7 +424,7 @@ const std::string& PlaylistManager::getFolderPath() const
     return folderPath;
 }
 
-const std::vector<mediaFile> &PlaylistManager::getMediaList() const
+const std::vector<std::unique_ptr<mediaFile>> &PlaylistManager::getMediaList() const
 {
     return mediaList;
 }
@@ -271,6 +432,11 @@ const std::vector<mediaFile> &PlaylistManager::getMediaList() const
 const Playlist& PlaylistManager::getFavouritePlaylist() const
 {
     return favouritePlaylist;
+}
+
+const std::vector<Playlist> &PlaylistManager::getSavedPlaylists() const
+{
+    return savedPlaylists;
 }
 
 const PlayerSettings &PlaylistManager::getSettings() const
@@ -286,10 +452,7 @@ void PlaylistManager::updateSettings(const PlayerSettings& newSettings)
 
 std::ostream &operator<<(std::ostream &os, const PlaylistManager &playlistManager)
 {
-    os << "PlaylistManager::playlistPath=" << playlistManager.getFolderPath() << " Modifica configFile.config pentru a schimba " << playlistManager.mediaList.size() << " media items" << playlistManager.settings << playlistManager.favouritePlaylist << "\n";
-    for (const auto &f : playlistManager.mediaList)
-    {
-        os << f;
-    }
+    playlistManager.printLibrarySummary(os);
+    os << playlistManager.settings;
     return os;
 }

@@ -90,11 +90,22 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
     src/playlist.cpp
     src/mediaDecoder.cpp
     include/mediaDecoder.h
+    include/mediaExceptions.h
+    src/mediaExceptions.cpp
+    src/mediaFactory.cpp
+    include/mediaFactory.h
+    src/audioFile.cpp
+    include/audioFile.h
+    src/videoFile.cpp
+    include/videoFile.h
+    src/podcastEpisode.cpp
+    include/podcastEpisode.h
 )
 
 # NOTE: update EXECUTABLE_NAME in .github/workflows/cmake.yml when changing name here
 add_executable(${MAIN_EXECUTABLE_NAME}
     app/main.cpp
+        src/mediaExceptions.cpp
 )
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE

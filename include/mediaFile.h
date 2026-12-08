@@ -3,6 +3,9 @@
 
 #include <iostream>
 #include <string>
+#include <memory>
+
+class PlayerSettings;
 
 class mediaFile
 {
@@ -10,42 +13,52 @@ private:
     std::string fileName;
     std::string filePath;
     std::string fileType;
-    int* duration;
-    int* fileSize;
+    int duration;
+    int fileSize;
     std::string codecName;
 
-    bool validateDurationSize() const;
+    static int totalMediaCreated;
+    static int activeMediaCount;
+
+protected:
+    mediaFile(const mediaFile &other);
+    mediaFile &operator=(const mediaFile &other);
+    void setCodecName(const std::string &codec);
+
+    virtual void doPrintDetails(std::ostream &os) const = 0;
 
 public:
-    mediaFile();
-    explicit mediaFile(const std::string &fileName, const std::string &filePath = "", const std::string &fileType = ".mp4", int durationVal = 1, int fileSizeVal = 1);
+    mediaFile(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal);
+    virtual ~mediaFile();
 
-    mediaFile(const mediaFile& file);
-    mediaFile& operator=(const mediaFile& file);
-    ~mediaFile();
+    virtual std::unique_ptr<mediaFile> clone() const = 0;
 
-    bool scanMedia();
-    void printStreamInfo(std::ostream &os) const;
-    bool writeToCatalog(const std::string &catalogPath) const;
+    void printDetails(std::ostream &os) const;
 
-    double calculateBitrate() const;
+    virtual bool scanMedia() = 0;
+    virtual double calculateBitrate() const = 0;
+    virtual std::string getMediaCategory() const = 0;
+    virtual bool supportsVisualPlayback() const = 0;
+    virtual void preparePlayback(const PlayerSettings &settings, std::ostream &os) const = 0;
+
+    void writeToCatalog(const std::string &catalogPath) const;
+
     std::string formatDuration() const;
     std::string formatFileSize() const;
 
-    bool isAudio() const;
-    bool isVideo() const;
 
-    bool operator==(const mediaFile& file) const;
-    bool operator<(const mediaFile& file) const;
+    bool operator==(const mediaFile &other) const;
+    bool operator<(const mediaFile &other) const;
 
     const std::string &getFileName() const;
     const std::string &getFilePath() const;
     const std::string &getFileType() const;
     const std::string &getCodecName() const;
-
     int getDuration() const;
     int getFileSize() const;
 
+    static int getTotalMediaCreated();
+    static int getActiveMediaCount();
 
     friend std::ostream &operator<<(std::ostream &os, const mediaFile &file);
 };
