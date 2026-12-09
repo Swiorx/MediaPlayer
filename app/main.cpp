@@ -86,7 +86,7 @@ int main()
                     catch (const std::exception &e)
                     {
                         clearInvalidInput();
-                        std::cout << "Date invalide, operatie anulata" << "\n";
+                        std::cout << std::string("Date invalide, operatie anulata ") + e.what() << "\n";
                         continue;
                     }
                     if (std::cin >> deltaVol >> vitezaNoua >> presetNou)
