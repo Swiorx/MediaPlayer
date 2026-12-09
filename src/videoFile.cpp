@@ -143,6 +143,14 @@ bool VideoFile::isHD() const
     return width >= 1280 && height >= 720;
 }
 
+void VideoFile::doCollectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    if(isHD())
+    {
+        stats.hdVideos++;
+    }
+}
+
 std::string VideoFile::getResolutionLabel() const
 {
     return std::to_string(width) + "x" + std::to_string(height);

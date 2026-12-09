@@ -167,6 +167,16 @@ void mediaFile::preparePlayback(const PlayerSettings &settings, std::ostream &os
     doPreparePlayback(settings, os);
 }
 
+void mediaFile::doCollectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    stats.otherCount++;
+}
+
+void mediaFile::collectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    doCollectAnalysis(stats);
+}
+
 std::ostream &operator<<(std::ostream &os, const mediaFile &file)
 {
     file.printDetails(os);

@@ -7,6 +7,15 @@
 
 class PlayerSettings;
 
+struct PlaylistAnalysisStats
+{
+    int hdVideos = 0;
+    int losslessAudio = 0;
+    int podcastRemainingSec = 0;
+    int audiobooks = 0;
+    int otherCount = 0;
+};
+
 class mediaFile
 {
 private:
@@ -27,6 +36,7 @@ protected:
 
     virtual void doPrintDetails(std::ostream &os) const = 0;
     virtual void doPreparePlayback(const PlayerSettings &settings, std::ostream &os) const = 0;
+    virtual void doCollectAnalysis(PlaylistAnalysisStats &stats) const;
 
 public:
     mediaFile(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal);
@@ -36,6 +46,7 @@ public:
 
     void printDetails(std::ostream &os) const;
     void preparePlayback(const PlayerSettings &settings, std::ostream &os) const;
+    void collectAnalysis(PlaylistAnalysisStats &stats) const;
 
     virtual bool scanMedia() = 0;
     virtual double calculateBitrate() const = 0;

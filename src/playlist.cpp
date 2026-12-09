@@ -181,42 +181,17 @@ Playlist Playlist::searchByName(const std::string& keyword) const
 
 void Playlist::analyzePlaylist(std::ostream &os) const
 {
-    int hdVideos = 0;
-    int losslessAudio = 0;
-    int podcastRemainingSec = 0;
-    int otherCount = 0;
+    PlaylistAnalysisStats stats;
 
     for (const auto &item : files)
     {
-        if (!item)
+        if (item)
         {
-            continue;
-        }
-        if (const auto *video = dynamic_cast<const VideoFile *>(item.get()))
-        {
-            if (video->isHD())
-            {
-                ++hdVideos;
-            }
-        }
-        else if (const auto *audio = dynamic_cast<const AudioFile *>(item.get()))
-        {
-            if (audio->isLossless())
-            {
-                ++losslessAudio;
-            }
-        }
-        else if (const auto *podcast = dynamic_cast<const PodcastEpisode *>(item.get()))
-        {
-            podcastRemainingSec += podcast->getRemainingSeconds();
-        }
-        else
-        {
-            ++otherCount;
+            item->collectAnalysis(stats);
         }
     }
 
-    os << "Analiza playlist '" << name << "': "<< "Video HD=" << hdVideos<< " Audio Lossless=" << losslessAudio<< " Podcast timp ramas=" << podcastRemainingSec << "s"<< " Alte tipuri extinse=" << otherCount << "\n";
+    os << "Analiza playlist '" << name << "': "<< "Video HD=" << stats.hdVideos<< " Audio Lossless=" << stats.losslessAudio<< " Podcast timp ramas=" << stats.podcastRemainingSec << "s"<< "Audiobook= " << stats.audiobooks << " Alte tipuri extinse=" << stats.otherCount << "\n";
 }
 
 int Playlist::getTotalFileSizeKB() const

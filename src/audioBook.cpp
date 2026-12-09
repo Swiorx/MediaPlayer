@@ -55,6 +55,11 @@ void AudioBook::doPreparePlayback(const PlayerSettings& settings, std::ostream& 
     os << "Pregatire AudioBook: " << getFileName() << " (" << chapterCount << " capitole)" << " Viteza: " << settings.getPlaybackSpeed() << "x Durata: " << effectiveDuration << "s" << "\n";
 }
 
+void AudioBook::doCollectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    stats.audiobooks++;
+}
+
 int AudioBook::getAverageChapterDurationSec() const
 {
     return getDuration() / chapterCount;

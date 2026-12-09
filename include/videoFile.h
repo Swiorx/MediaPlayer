@@ -19,6 +19,7 @@ private:
 protected:
     void doPrintDetails(std::ostream &os) const override;
     void doPreparePlayback(const PlayerSettings& settings, std::ostream &os) const override;
+    void doCollectAnalysis(PlaylistAnalysisStats& stats) const override;
 
 
 public:

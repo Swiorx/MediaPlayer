@@ -52,6 +52,10 @@ void PodcastEpisode::doPreparePlayback(const PlayerSettings& settings, std::ostr
     os << "Pregatire podcast (" << showName << " #" << episodeNumber << ") Reluare de la " << resumeOffsetSec << "s" << "Timp ramas la viteza " << settings.getPlaybackSpeed() << "x: " << remainingDuration << "s" << "\n";
 }
 
+void PodcastEpisode::doCollectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    stats.podcastRemainingSec += getRemainingSeconds();
+}
 
 int PodcastEpisode::getRemainingSeconds() const
 {

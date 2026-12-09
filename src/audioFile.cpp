@@ -73,6 +73,14 @@ bool AudioFile::isLossless() const
     return lossless;
 }
 
+void AudioFile::doCollectAnalysis(PlaylistAnalysisStats& stats) const
+{
+    if (isLossless())
+    {
+        stats.losslessAudio++;
+    }
+}
+
 std::string AudioFile::describeAudioProfile() const
 {
     std::ostringstream oss;

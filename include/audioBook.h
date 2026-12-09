@@ -17,6 +17,7 @@ private:
 protected:
     void doPrintDetails(std::ostream& os) const override;
     void doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
+    void doCollectAnalysis(PlaylistAnalysisStats& stats) const override;
 
 public:
     AudioBook(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal, const std::string &author = "Autor Necunoscut", const std::string &narrator = "Narator Necunoscut", int chaptercount = 1);
