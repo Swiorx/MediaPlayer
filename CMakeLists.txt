@@ -100,12 +100,14 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
     include/videoFile.h
     src/podcastEpisode.cpp
     include/podcastEpisode.h
+    include/audioBook.h
 )
 
 # NOTE: update EXECUTABLE_NAME in .github/workflows/cmake.yml when changing name here
 add_executable(${MAIN_EXECUTABLE_NAME}
     app/main.cpp
         src/mediaExceptions.cpp
+        src/audioBook.cpp
 )
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
@@ -125,6 +127,7 @@ add_library(external_helpers STATIC
         ${OPENH264_COMMON_SOURCES}
         ${OPENH264_DEC_CORE_SOURCES}
         ${OPENH264_DEC_PLUS_SOURCES}
+        include/audioBook.h
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )

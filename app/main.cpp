@@ -51,18 +51,20 @@ int main()
         std::cout << "  7 Sortare playlist si playAndRotate\n";
         std::cout << "  8 Filtrare fluxuri si afisare statistici\n";
         std::cout << "  9 Afisare sumar biblioteca, playlisturi si configuratie\n";
+        std::cout << " 10 Rescanare folder media\n";
         std::cout << "  0 Iesire curata din aplicatie\n";
+
 
         int optiune = 0;
         while (true)
         {
-            std::cout << "\nAlegeti optiunea dorita (0-9): ";
+            std::cout << "\nAlegeti optiunea dorita (0-10): ";
             if (!(std::cin >> optiune))
             {
                 if (std::cin.eof()) break;
 
                 clearInvalidInput();
-                std::cout<< "Introduceti optiun (0-9)" << "\n";
+                std::cout<< "Introduceti optiun (0-10)" << "\n";
                 continue;
             }
             if (optiune == 0) break;
@@ -74,8 +76,19 @@ int main()
                     int deltaVol = 5;
                     double vitezaNoua = 1.0;
                     std::string presetNou;
+                    std::string firstToken;
                     std::cout << "Introduceti deltaVol" << "nivel permis: " << PlayerSettings::getMinVolume() << "-" << PlayerSettings::getMaxVolume() << ", vitezaNoua, presetNou (ex: 5 1.0 HD) sau 'back': ";
-                    if (std::string firstToken; !(std::cin >> firstToken) || firstToken == "back") continue;
+                    if (!(std::cin >> firstToken) || firstToken == "back") continue;
+                    try
+                    {
+                        deltaVol = std::stoi(firstToken);
+                    }
+                    catch (const std::exception &e)
+                    {
+                        clearInvalidInput();
+                        std::cout << "Date invalide, operatie anulata" << "\n";
+                        continue;
+                    }
                     if (std::cin >> deltaVol >> vitezaNoua >> presetNou)
                     {
                         setari.applyAudioVisualProfile(deltaVol, vitezaNoua, presetNou, false);
@@ -182,7 +195,7 @@ int main()
                     int marime = 0;
                     std::cout << "Introduceti nume cale tip durata marime (ex: melodie ./media/piesa.mp3 .mp3 180 5000) sau 'back': ";
                     if (!(std::cin >> nume) || nume == "back") continue;
-                    if (std::cin >> nume >> cale >> tip >> durata >> marime)
+                    if (std::cin >> cale >> tip >> durata >> marime)
                     {
                         auto mediaNoua = mediaFactory::createFromExtension(nume,cale,tip,durata,marime);
                         if (!mediaNoua) continue;
@@ -244,6 +257,16 @@ int main()
                               << " KB | Coada: " << playlistManager.getQueueCount() << "\n";
                     playlistManager.printLibrarySummary(std::cout);
                     for (const auto &pl : playlistManager.getSavedPlaylists()) std::cout << pl << "\n";
+                }
+                else if (optiune == 10)
+                {
+                    playlistManager.updateMediaList();
+                    std::cout << "Folder " << playlistManager.getFolderPath() << " rescanat. Fisiere gasite: " << "\n";
+                    const auto &media = playlistManager.getMediaList();
+                    for (size_t idx = 0; idx < media.size(); idx++)
+                    {
+                        std::cout<< " (" << idx + 1 << ") " << media[idx]->getFileName() << media[idx]->getFileType() << "\n";
+                    }
                 }
                 else
                 {

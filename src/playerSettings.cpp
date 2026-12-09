@@ -409,6 +409,15 @@ bool PlayerSettings::playRay(const std::string& title, const std::string& codec,
                 }
             }
         }
+        else if (aacStreamLoaded && !isPaused && !isMouseDraggingBar && !requestedSeek && durationVal > 0)
+        {
+            currentProgress += (GetFrameTime() * static_cast<float>(playbackSpeed)) / static_cast<float>(durationVal);
+            if (currentProgress >= 1.0f)
+            {
+                currentProgress = 1.0f;
+                isPaused = true;
+            }
+        }
 
         BeginDrawing();
         ClearBackground(BLACK);

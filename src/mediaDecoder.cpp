@@ -346,7 +346,8 @@ bool MediaDecoder::fillAudioStreamChunk(int16_t *outFrames, int framesNeeded)
 
 bool MediaDecoder::open(const std::string &filePath)
 {
-    if (filePath.empty() || filePath.find(".mp4") == std::string::npos || !std::filesystem::exists(std::filesystem::path(filePath)))
+    const bool hasValidExt = (filePath.find(".mp4") != std::string::npos || filePath.find(".m4b") != std::string::npos);
+    if (filePath.empty() || !hasValidExt || !std::filesystem::exists(std::filesystem::path(filePath)))
     {
         return false;
     }

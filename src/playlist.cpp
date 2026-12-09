@@ -12,7 +12,6 @@
 #include "podcastEpisode.h"
 #include "videoFile.h"
 
-
 Playlist::Playlist() : name("Playlist-ul meu"), repeatAll(false) {}
 
 Playlist::Playlist(const std::string &name, bool repeatAll) : name(name), repeatAll(repeatAll) {}
