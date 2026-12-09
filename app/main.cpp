@@ -8,11 +8,12 @@
 #include "playlistManager.h"
 #include "mediaDecoder.h"
 #include "mediaExceptions.h"
-#include "podcastEpisode.h"
 #include "mediaFactory.h"
 #include <cstdint>
-#include <cstddef>
 #include <limits>
+#include <typeinfo>
+
+#include "audioBook.h"
 
 static void clearInvalidInput()
 {
@@ -175,6 +176,15 @@ int main()
                     if (current != nullptr)
                     {
                         current->printDetails(std::cout);
+                        try
+                        {
+                            const auto &book = dynamic_cast<const AudioBook &>(*current);
+                            std::cout << "Durata medie capitol AudioBook: " << book.getAverageChapterDurationSec() << "s\n";
+                        }
+                        catch (const std::bad_cast &e)
+                        {
+                            std::cout << "Info tip media (" << e.what() << ") nu este AudioBook\n";
+                        }
                         std::cout << "Elemente ramase in coada: " << playlistManager.getQueueCount() << "\n";
 
                         if (current->supportsVisualPlayback() && !current->getFilePath().empty())
