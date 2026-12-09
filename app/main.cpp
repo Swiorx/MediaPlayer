@@ -68,19 +68,20 @@ int main()
         std::cout << "  8 Filtrare fluxuri si afisare statistici\n";
         std::cout << "  9 Afisare sumar biblioteca, playlisturi si configuratie\n";
         std::cout << " 10 Rescanare folder media\n";
+        std::cout << " 11 Arata optiunile\n";
         std::cout << "  0 Iesire curata din aplicatie\n";
 
 
         int optiune = 0;
         while (true)
         {
-            std::cout << "\nAlegeti optiunea dorita (0-10): ";
+            std::cout << "\nAlegeti optiunea dorita (0-11): ";
             if (!(std::cin >> optiune))
             {
                 if (std::cin.eof()) break;
 
                 clearInvalidInput();
-                std::cout<< "Introduceti optiun (0-10)" << "\n";
+                std::cout<< "Introduceti optiun (0-11)" << "\n";
                 continue;
             }
             if (optiune == 0) break;
@@ -292,6 +293,21 @@ int main()
                     {
                         std::cout<< " (" << idx + 1 << ") " << media[idx]->getFileName() << media[idx]->getFileType() << "\n";
                     }
+                }
+                else if (optiune == 11)
+                {
+                    std::cout << "  1 Modificare setari si salvare in configFile.config\n";
+                    std::cout << "  2 Adaugare melodie la favorite\n";
+                    std::cout << "  3 Stergere melodie din playlist / favorite\n";
+                    std::cout << "  4 Reda fisier din biblioteca sau coada\n";
+                    std::cout << "  5 Adaugare melodie noua in catalog si scriere in catalog.txt\n";
+                    std::cout << "  6 Creare playlist nou din melodii si export M3U\n";
+                    std::cout << "  7 Sortare playlist si playAndRotate\n";
+                    std::cout << "  8 Filtrare fluxuri si afisare statistici\n";
+                    std::cout << "  9 Afisare sumar biblioteca, playlisturi si configuratie\n";
+                    std::cout << " 10 Rescanare folder media\n";
+                    std::cout << " 11 Arata optiunile\n";
+                    std::cout << "  0 Iesire curata din aplicatie\n";
                 }
                 else
                 {
