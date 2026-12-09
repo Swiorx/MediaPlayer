@@ -17,6 +17,8 @@ private:
 
 protected:
     void doPrintDetails(std::ostream& os) const override;
+    void doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
+
 
 public:
     PodcastEpisode(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal, const std::string &showName = "Podcast", int episodeNumber = 1, int resumeOffsetSec = 0);
@@ -27,7 +29,6 @@ public:
     double calculateBitrate() const override;
     std::string getMediaCategory() const override;
     bool supportsVisualPlayback() const override;
-    void preparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
 
     int getRemainingSeconds() const;
 };

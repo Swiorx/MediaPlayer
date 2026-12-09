@@ -132,7 +132,7 @@ bool VideoFile::supportsVisualPlayback() const
     return true;
 }
 
-void VideoFile::preparePlayback(const PlayerSettings& settings, std::ostream& os) const
+void VideoFile::doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const
 {
     const int effectiveDuration = settings.calculateEffectiveDuration(getDuration());
     os << "Pregatire redare video (" << getResolutionLabel() << ") rezolutie: " << getResolutionLabel() << " Durata: " << effectiveDuration << " seconds)\n" << "s\n";

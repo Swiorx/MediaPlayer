@@ -22,8 +22,6 @@ static void clearInvalidInput()
 
 int main()
 {
-    try
-    {
         const std::string configPath = "assets/configFile.config";
         const std::string catalogPath = "assets/catalog.txt";
         const std::string playlistsPath = "assets/playlists.txt";
@@ -32,9 +30,26 @@ int main()
         PlayerSettings setari = playlistManager.getSettings();
         
         Playlist playlistPrincipal("Mix", true);
-        playlistManager.loadCatalog(catalogPath, playlistPrincipal);
-        playlistManager.loadPlaylistsFile(playlistsPath);
-        
+        try
+        {
+            playlistManager.loadCatalog(catalogPath, playlistPrincipal);
+            playlistManager.loadPlaylistsFile(playlistsPath);
+        }
+        catch (const FileIOException &e)
+        {
+            std::cerr << "Eroare IO" << e.what() << "\n";
+            return 1;
+        }
+        catch (const InvalidMediaException &e)
+        {
+            std::cerr << "Eroare date media " << e.what() << "\n";
+            return 1;
+        }
+        catch (const MediaPlayerException &e)
+        {
+            std::cerr << "[Eroare MediaPlayer] " << e.what() << "\n";
+            return 1;
+        }
         std::cout << "Extensii media suportate: ";
         for (const auto &ext : mediaFactory::getSupportedExtensions())
         {
@@ -278,33 +293,6 @@ int main()
                 std::cerr << "Eroare operatie " << e.what() << "\n";
             }
         }
-    }
-
-    catch (const FileIOException &e)
-    {
-        std::cerr << "Eroare IO " << e.what() << "\n";
-        return 1;
-    }
-    catch (const InvalidMediaException &e)
-    {
-        std::cerr << "Eroare date media " << e.what() << "\n";
-        return 1;
-    }
-    catch (const DecoderException &e)
-    {
-        std::cerr << "[Eroare decodor] " << e.what() << "\n";
-        return 1;
-    }
-    catch (const MediaPlayerException &e)
-    {
-        std::cerr << "[Eroare MediaPlayer] " << e.what() << "\n";
-        return 1;
-    }
-    catch (const std::exception &e)
-    {
-        std::cerr << "[Eroare neasteptata] " << e.what() << "\n";
-        return 1;
-    }
 
     return 0;
 }

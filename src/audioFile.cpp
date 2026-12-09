@@ -62,7 +62,7 @@ bool AudioFile::supportsVisualPlayback() const
     return false;
 }
 
-void AudioFile::preparePlayback(const PlayerSettings& settings, std::ostream& os) const
+void AudioFile::doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const
 {
     const int effectiveDuration = settings.calculateEffectiveDuration(getDuration());
     os << "Preagtire redare audio (" << describeAudioProfile() << ") Volum: " << settings.getVolume() << "% Durata efectiva: " << effectiveDuration << "s\n";

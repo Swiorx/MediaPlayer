@@ -18,6 +18,8 @@ private:
 
 protected:
     void doPrintDetails(std::ostream &os) const override;
+    void doPreparePlayback(const PlayerSettings& settings, std::ostream &os) const override;
+
 
 public:
     VideoFile(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal, int width = 1920, int height = 1080, float fps = 25.0f, bool hasAudioTrack = true);
@@ -28,7 +30,6 @@ public:
     double calculateBitrate() const override;
     std::string getMediaCategory() const override;
     bool supportsVisualPlayback() const override;
-    void preparePlayback(const PlayerSettings& settings, std::ostream &os) const override;
 
     bool isHD() const;
     std::string getResolutionLabel() const;

@@ -4,6 +4,9 @@
 
 #include "mediaDecoder.h"
 #include <minimp4.h>
+
+#include "mediaExceptions.h"
+
 extern "C" {
 #include <faad2/neaacdec.h>
 }
@@ -382,7 +385,7 @@ bool MediaDecoder::open(const std::string &filePath)
     if (MP4D_open(mp4, minimp4Read, &mp4Buf, mp4Buf.size) == 0)
     {
         delete mp4;
-        return false;
+        throw DecoderException(filePath, "Container invalid sau corupt");
     }
     mp4Demux = mp4;
 

@@ -46,7 +46,7 @@ bool PodcastEpisode::supportsVisualPlayback() const
     return false;
 }
 
-void PodcastEpisode::preparePlayback(const PlayerSettings& settings, std::ostream& os) const
+void PodcastEpisode::doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const
 {
     const int remainingDuration = settings.calculateEffectiveDuration(getRemainingSeconds());
     os << "Pregatire podcast (" << showName << " #" << episodeNumber << ") Reluare de la " << resumeOffsetSec << "s" << "Timp ramas la viteza " << settings.getPlaybackSpeed() << "x: " << remainingDuration << "s" << "\n";

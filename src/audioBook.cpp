@@ -49,7 +49,7 @@ bool AudioBook::supportsVisualPlayback() const
     return false;
 }
 
-void AudioBook::preparePlayback(const PlayerSettings& settings, std::ostream& os) const
+void AudioBook::doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const
 {
     const int effectiveDuration = settings.calculateEffectiveDuration(getDuration());
     os << "Pregatire AudioBook: " << getFileName() << " (" << chapterCount << " capitole)" << " Viteza: " << settings.getPlaybackSpeed() << "x Durata: " << effectiveDuration << "s" << "\n";

@@ -162,6 +162,11 @@ int mediaFile::getActiveMediaCount()
     return activeMediaCount;
 }
 
+void mediaFile::preparePlayback(const PlayerSettings &settings, std::ostream &os) const
+{
+    doPreparePlayback(settings, os);
+}
+
 std::ostream &operator<<(std::ostream &os, const mediaFile &file)
 {
     file.printDetails(os);

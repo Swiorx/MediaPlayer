@@ -17,6 +17,8 @@ private:
 
 protected:
     void doPrintDetails(std::ostream& os) const override;
+    void doPreparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
+
 
 public:
     AudioFile(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal, int sampleRate = 44100, int channels = 2, bool lossless = false);
@@ -27,7 +29,6 @@ public:
     double calculateBitrate() const override;
     std::string getMediaCategory() const override;
     bool supportsVisualPlayback() const override;
-    void preparePlayback(const PlayerSettings& settings, std::ostream& os) const override;
 
     bool isLossless() const;
     std::string describeAudioProfile() const;
