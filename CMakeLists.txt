@@ -94,20 +94,22 @@ add_library(${MAIN_LIBRARY_NAME} STATIC
     src/mediaExceptions.cpp
     src/mediaFactory.cpp
     include/mediaFactory.h
-    src/audioFile.cpp
     include/audioFile.h
-    src/videoFile.cpp
     include/videoFile.h
-    src/podcastEpisode.cpp
     include/podcastEpisode.h
     include/audioBook.h
+    include/qoaAudioFile.h
 )
 
 # NOTE: update EXECUTABLE_NAME in .github/workflows/cmake.yml when changing name here
 add_executable(${MAIN_EXECUTABLE_NAME}
     app/main.cpp
-        src/mediaExceptions.cpp
-        src/audioBook.cpp
+    src/mediaExceptions.cpp
+    src/audioBook.cpp
+    src/qoaAudioFile.cpp
+    src/audioFile.cpp
+    src/videoFile.cpp
+    src/podcastEpisode.cpp
 )
 target_sources(${MAIN_LIBRARY_NAME}
     PRIVATE
@@ -128,6 +130,7 @@ add_library(external_helpers STATIC
         ${OPENH264_DEC_CORE_SOURCES}
         ${OPENH264_DEC_PLUS_SOURCES}
         include/audioBook.h
+        include/qoaAudioFile.h
 )
 
 # NOTE: Add all defined targets (e.g. executables, libraries, etc. )
