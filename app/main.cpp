@@ -403,7 +403,8 @@ int main()
                         }
                         else if (trackSelection.rfind("find ", 0) == 0)
                         {
-                            for (const auto &track : mainPlaylist.searchByName(cleanPath(trackSelection.substr(5))).getFiles()) if (track) newPlaylist.addFile(track->clone());
+                            Playlist foundPlaylist = mainPlaylist.searchByName(cleanPath(trackSelection.substr(5)));
+                            for (const auto &track : foundPlaylist.getFiles()) if (track) newPlaylist.addFile(track->clone());
                         }
                         else
                         {
@@ -419,7 +420,7 @@ int main()
                 }
                 else if (subOption == 3)
                 {
-                    Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                    const Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
                     if (selectedPlaylist)
                     {
                         selectedPlaylist->exportToM3U(selectedPlaylist->getName() + ".m3u");
@@ -479,7 +480,7 @@ int main()
             }
             else if (option == 8)
             {
-                Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                const Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
                 if (!selectedPlaylist) continue;
                 Playlist audioPlaylist = selectedPlaylist->filterAudioOnly();
                 Playlist videoPlaylist = selectedPlaylist->filterVideosOnly();

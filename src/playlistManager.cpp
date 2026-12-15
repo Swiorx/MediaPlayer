@@ -282,10 +282,11 @@ void PlaylistManager::loadPlaylistsFile(const std::string &playlistsPath)
             continue;
         }
         std::istringstream iss(line);
-        std::string plName, repeatStr, itemsCsv;
+        std::string plName, repeatStr;
         if (std::getline(iss, plName, '|') &&
             std::getline(iss, repeatStr, '|'))
         {
+            std::string itemsCsv;
             std::getline(iss, itemsCsv);
             Playlist pl(plName, repeatStr == "1");
             std::istringstream itemStream(itemsCsv);
