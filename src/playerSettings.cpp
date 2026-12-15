@@ -42,12 +42,6 @@ PlayerSettings::PlayerSettings(int volume, double playbackSpeed, int resolutionW
         validateSettings();
     }
 
-void PlayerSettings::adjustVolume(int delta)
-{
-    volume += delta;
-    validateSettings();
-}
-
 void PlayerSettings::setVolume(int newVolume)
 {
     volume = newVolume;
@@ -85,14 +79,6 @@ void PlayerSettings::applyResolutionPreset(const std::string &presetName)
         resolutionHeight = 2160;
     }
     else std::cerr << "Preset necunoscut: " << presetName << "\n";
-}
-
-void PlayerSettings::applyAudioVisualProfile(int deltaVol, double newSpeed, const std::string& presetName, bool fullscreenFlag)
-{
-    adjustVolume(deltaVol);
-    setPlaybackSpeed(newSpeed);
-    applyResolutionPreset(presetName);
-    setFullscreen(fullscreenFlag);
 }
 
 int PlayerSettings::getMinVolume()
@@ -193,13 +179,14 @@ bool PlayerSettings::playRay(const std::string& title, const std::string& codec,
     SetTraceLogLevel(LOG_WARNING);
     const int winW = (resolutionWidth > 1280 && !fullscreen) ? 1280 : resolutionWidth;
     const int winH = (resolutionHeight > 720 && !fullscreen) ? 720 : resolutionHeight;
-    const std::string winTitle = title.empty() ? "My Window" : (title + " - My Window");
+    const std::string winTitle = title.empty() ? "PulseWave" : (title + " - PulseWave");
 
     InitWindow(winW, winH, winTitle.c_str());
     if (!IsWindowReady())
     {
         return false;
     }
+    GuiSetFont(GetFontDefault());
 
     SetTargetFPS(60);
     if (fullscreen && !IsWindowFullscreen())
@@ -509,6 +496,6 @@ bool PlayerSettings::playRay(const std::string& title, const std::string& codec,
 std::ostream &operator<<(std::ostream &os, const PlayerSettings &settings)
 {
     os << "Setari: " << "\n";
-    os << "Volum: " << settings.volume << "\n" << "Rezolutie " << settings.resolutionWidth << "x" << settings.resolutionHeight << "\n" << "Fullscreen: " << settings.fullscreen << "\n";
+    os << "Volum: " << settings.volume << "\n" << "Rezolutie " << settings.resolutionWidth << "x" << settings.resolutionHeight << "\n" << "Fullscreen: " << settings.fullscreen << "\n" << "Playback speed: " << settings.playbackSpeed << "x" << "\n";
     return os;
 }

@@ -30,7 +30,6 @@ public:
     friend void swap(Playlist &first, Playlist &second) noexcept;
 
     void addFile(std::unique_ptr<mediaFile> file);
-    void addFile(const mediaFile &file);
     void addFilePlayNext(std::unique_ptr<mediaFile> file);
     bool removeFile(const std::string &fileName);
 

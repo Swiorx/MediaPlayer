@@ -1,7 +1,21 @@
-# MediaPlayer
+# PulseWave
 
-Player tip VLC de fisiere .mp4, .mkv, .mp3, .wav
+**PulseWave** este un media player de desktop care îți permite să îți organizezi biblioteca media și să redai fișiere audio și video într-o fereastră grafică cu controale interactive (play/pauză, bară de progres, volum și fullscreen).
 
+
+* **Redare audio & video:** suportă formate precum `.mp3`, `.wav`, `.qoa`, `.ogg`, `.m4b`, `.mp4` și `.mkv`, direct din bibliotecă, coada de redare sau playlisturi.
+* **Bibliotecă media:** scanează automat sau prin opțiunea 10 din meniu folderul de media și permite adăugarea de fișiere noi în catalog.
+* **Playlisturi & Favorite:** creare, editare, ștergere și salvare automată a playlisturilor și a pieselor favorite, plus export în format `.m3u`.
+* **Organizare & statistici:** sortare după durată și rezumat cu informații despre bibliotecă și playlisturi.
+* **Setări salvate:** reține volumul, viteza de redare, rezoluția (`HD`, `FHD`, `4K`) și modul fullscreen între rulări.
+
+## Librării folosite
+* **Raylib** – fereastra grafică, redare audio/video și randare
+* **raygui** – controalele de interfață din fereastra de redare (butoane și slidere)
+* **minimp4** – citirea containerelor MP4 / M4B
+* **OpenH264** – decodare video H.264
+* **FAAD2** – decodare audio AAC
+* **libwebm (mkvparser)** – citirea fișierelor Matroska (`.mkv`)
 
 ### Folosiți template-ul corespunzător grupei voastre!
 

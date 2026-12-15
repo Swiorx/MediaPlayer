@@ -193,22 +193,16 @@ void PlaylistManager::updateMediaList()
                 std::string extension = entry.path().extension().string();
                 std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char c){return std::tolower(c); });
                 if (!mediaFactory::isExtensionSupported(extension)) continue;
-
-                const std::string fileName = entry.path().stem().string();
-                const std::string filePathString = entry.path().string();
-                int sizeKB = static_cast<int>(std::filesystem::file_size(entry.path()) / 1024);
-                if (sizeKB <= 0)
+                try
                 {
-                    sizeKB = 256;
+                    auto newFile = mediaFactory::createFromFile(entry.path().string());
+                    if (!newFile) continue;
+                    addMediaToLibrary(std::move(newFile));
                 }
-
-                const int estimatedDuration = (extension == ".mp4" || extension == ".mkv") ? (sizeKB / 16 + 30) : sizeKB / 8 + 60;
-
-                auto newFile = mediaFactory::createFromExtension(fileName, filePathString, extension, estimatedDuration, sizeKB);
-                if (!newFile) continue;
-
-                newFile->scanMedia();
-                addMediaToLibrary(std::move(newFile));
+                catch (const MediaPlayerException &e)
+                {
+                    std::cerr << "Avertisment scanare (" << entry.path().filename().string() << "): " << e.what() << "\n";
+                }
             }
         }
     }
@@ -290,14 +284,15 @@ void PlaylistManager::loadPlaylistsFile(const std::string &playlistsPath)
         std::istringstream iss(line);
         std::string plName, repeatStr, itemsCsv;
         if (std::getline(iss, plName, '|') &&
-            std::getline(iss, repeatStr, '|') &&
-            std::getline(iss, itemsCsv, '|'))
+            std::getline(iss, repeatStr, '|'))
         {
+            std::getline(iss, itemsCsv);
             Playlist pl(plName, repeatStr == "1");
             std::istringstream itemStream(itemsCsv);
             std::string itemName;
             while (std::getline(itemStream, itemName, ','))
             {
+                if (itemName.empty()) continue;
                 for (const auto &media : mediaList)
                 {
                     if (media && media->getFileName() == itemName)
@@ -307,8 +302,45 @@ void PlaylistManager::loadPlaylistsFile(const std::string &playlistsPath)
                     }
                 }
             }
-            savedPlaylists.push_back(std::move(pl));
+            if (plName == favouritePlaylist.getName())
+            {
+                favouritePlaylist = std::move(pl);
+            }
+            else
+            {
+                savedPlaylists.push_back(std::move(pl));
+            }
         }
+    }
+}
+
+void PlaylistManager::savePlaylistsFile(const std::string &playlistsPath) const
+{
+    std::ofstream out(playlistsPath, std::ios::trunc);
+    if (!out.is_open())
+    {
+        throw FileIOException(playlistsPath, "Nu s-a putut deschide fisierul de playlist-uri pentru salvare.");
+    }
+
+    auto writePlaylistLine = [&out](const Playlist &pl)
+    {
+        out << pl.getName() << "|" << (pl.isRepeatAll() ? "1" : "0") << "|";
+        const auto &files = pl.getFiles();
+        for (std::size_t i = 0; i < files.size(); ++i)
+        {
+            if (files[i])
+            {
+                if (i > 0) out << ",";
+                out << files[i]->getFileName();
+            }
+        }
+        out << "\n";
+    };
+
+    writePlaylistLine(favouritePlaylist);
+    for (const auto &pl : savedPlaylists)
+    {
+        writePlaylistLine(pl);
     }
 }
 
@@ -339,25 +371,73 @@ void PlaylistManager::addMediaToLibrary(std::unique_ptr<mediaFile> file)
 {
     if (!file) return;
 
+    for (const auto &existing : mediaList)
+    {
+        if (existing && *existing == *file)
+        {
+            return;
+        }
+    }
+
     mediaPlaylist.push_back(file->clone());
     mediaList.push_back(std::move(file));
 }
 
-void PlaylistManager::addMediaToLibrary(const mediaFile &file)
+bool PlaylistManager::addFavouriteByIndex(std::size_t index)
 {
-    addMediaToLibrary(file.clone());
+    if (index >= mediaList.size() || !mediaList[index])
+    {
+        return false;
+    }
+    favouritePlaylist.addFile(mediaList[index]->clone());
+    return true;
 }
 
-void PlaylistManager::addFavouriteByName(const std::string& fileName)
+void PlaylistManager::addSavedPlaylist(Playlist playlist)
 {
-    for (const auto &file : mediaList)
+    for (auto &existing : savedPlaylists)
     {
-        if (file && file->getFileName() == fileName)
+        if (existing.getName() == playlist.getName())
         {
-            favouritePlaylist.addFile(file->clone());
+            existing = std::move(playlist);
             return;
         }
     }
+    savedPlaylists.push_back(std::move(playlist));
+}
+
+bool PlaylistManager::removeSavedPlaylist(std::size_t index)
+{
+    if (index >= savedPlaylists.size())
+    {
+        return false;
+    }
+    savedPlaylists.erase(savedPlaylists.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
+}
+
+bool PlaylistManager::addTrackToSavedPlaylist(std::size_t playlistIndex, std::size_t mediaIndex)
+{
+    if (playlistIndex >= savedPlaylists.size() || mediaIndex >= mediaList.size() || !mediaList[mediaIndex])
+    {
+        return false;
+    }
+    savedPlaylists[playlistIndex].addFile(mediaList[mediaIndex]->clone());
+    return true;
+}
+
+Playlist *PlaylistManager::getSavedPlaylistMutable(std::size_t index)
+{
+    if (index >= savedPlaylists.size())
+    {
+        return nullptr;
+    }
+    return &savedPlaylists[index];
+}
+
+Playlist &PlaylistManager::getFavouritePlaylistMutable()
+{
+    return favouritePlaylist;
 }
 
 const mediaFile* PlaylistManager::selectTrackByIndex(std::size_t index, std::ostream& os)
@@ -367,11 +447,6 @@ const mediaFile* PlaylistManager::selectTrackByIndex(std::size_t index, std::ost
     currentMedia = mediaList[index]->clone();
     currentMedia->preparePlayback(settings, os);
     return currentMedia.get();
-}
-
-bool PlaylistManager::removeFavouriteByName(const std::string& fileName)
-{
-    return favouritePlaylist.removeFile(fileName);
 }
 
 int PlaylistManager::getEffectiveLibraryDuration() const

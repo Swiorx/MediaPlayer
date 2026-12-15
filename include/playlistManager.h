@@ -40,11 +40,16 @@ public:
 
     void loadCatalog(const std::string &catalogPath, Playlist &targetPlaylist);
     void loadPlaylistsFile(const std::string &playlistsPath);
+    void savePlaylistsFile(const std::string &playlistsPath) const;
 
     void addMediaToLibrary(std::unique_ptr<mediaFile> file);
-    void addMediaToLibrary(const mediaFile &file);
-    void addFavouriteByName(const std::string &fileName);
-    bool removeFavouriteByName(const std::string &fileName);
+    bool addFavouriteByIndex(std::size_t index);
+
+    void addSavedPlaylist(Playlist playlist);
+    bool removeSavedPlaylist(std::size_t index);
+    bool addTrackToSavedPlaylist(std::size_t playlistIndex, std::size_t mediaIndex);
+    Playlist *getSavedPlaylistMutable(std::size_t index);
+    Playlist &getFavouritePlaylistMutable();
 
     const mediaFile *playNextInQueue(std::ostream &os = std::cout);
     const mediaFile *selectTrackByIndex(std::size_t index, std::ostream &os = std::cout);

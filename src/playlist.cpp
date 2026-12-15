@@ -61,11 +61,6 @@ void Playlist::addFile(std::unique_ptr<mediaFile> file)
     }
 }
 
-void Playlist::addFile(const mediaFile &file)
-{
-    addFile(file.clone());
-}
-
 void Playlist::addFilePlayNext(std::unique_ptr<mediaFile> file)
 {
     if (!file) return;
@@ -191,7 +186,7 @@ void Playlist::analyzePlaylist(std::ostream &os) const
         }
     }
 
-    os << "Analiza playlist '" << name << "': "<< "Video HD=" << stats.hdVideos<< " Audio Lossless=" << stats.losslessAudio<< " Podcast timp ramas=" << stats.podcastRemainingSec << "s"<< "Audiobook= " << stats.audiobooks << " Alte tipuri extinse=" << stats.otherCount << "\n";
+    os << "Analiza playlist '" << name << "': "<< "Video HD=" << stats.hdVideos<< " |Audio Lossless=" << stats.losslessAudio<< " |Podcast timp ramas=" << stats.podcastRemainingSec << "s"<< " |Audiobook= " << stats.audiobooks << " |Alte tipuri extinse=" << stats.otherCount << "\n";
 }
 
 int Playlist::getTotalFileSizeKB() const

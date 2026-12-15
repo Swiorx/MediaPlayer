@@ -83,7 +83,7 @@ void mediaFile::writeToCatalog(const std::string& catalogPath) const
     std::ofstream out(catalogPath, std::ios::app);
     if (!out.is_open()) throw FileIOException(catalogPath, "Nu s-a putut deschide catalogul pentru scriere.");
     const std::string resolvedPath = filePath.empty() ? ("./media/" + fileName + fileType) : filePath;
-    out << fileName << " " << resolvedPath << " " << fileType << " " << duration << " " << fileSize << "\n";
+    out << fileName << "|" << resolvedPath << "|" << fileType << "|" << duration << "|" << fileSize << "\n";
     if (!out.good()) throw FileIOException(catalogPath, "Eroare la scrierea in catalog.");
 }
 

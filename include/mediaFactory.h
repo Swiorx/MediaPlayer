@@ -24,6 +24,7 @@ public:
     static std::unique_ptr<mediaFile> createFromExtension(const std::string &fileName, const std::string &filePath, const std::string &fileType, int durationVal, int fileSizeVal);
     static bool isExtensionSupported(const std::string &extension);
     static std::vector<std::string> getSupportedExtensions();
+    static std::unique_ptr<mediaFile> createFromFile(const std::string &filePath, const std::string &customName = "");
 };
 
 
