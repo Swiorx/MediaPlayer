@@ -6,7 +6,6 @@
 #include <cctype>
 #include <cstdint>
 #include <limits>
-#include <typeinfo>
 
 #include "mediaFile.h"
 #include "playlist.h"
@@ -87,12 +86,10 @@ static void playTrack(const mediaFile *currentTrack, const PlayerSettings &playe
     if (currentTrack == nullptr) return;
     currentTrack->preparePlayback(playerSettings, std::cout);
     currentTrack->printDetails(std::cout);
-    try
+    if (const auto *audioBook = dynamic_cast<const AudioBook *>(currentTrack))
     {
-        const auto &audioBook = dynamic_cast<const AudioBook &>(*currentTrack);
-        std::cout << "Durata medie capitol AudioBook: " << audioBook.getAverageChapterDurationSec() << "s\n";
+        std::cout << "Durata medie capitol AudioBook: " << audioBook->getAverageChapterDurationSec() << "s\n";
     }
-    catch (const std::bad_cast &) {}
 
     if (currentTrack->supportsVisualPlayback() && !currentTrack->getFilePath().empty())
     {
@@ -197,327 +194,359 @@ int main()
         }
         if (option == 0) break;
 
-        try
+        if (option >=1 && option <= 3)
         {
-            if (option == 1)
+            try
             {
-                std::cout << playerSettings;
-                int newVolume = playerSettings.getVolume();
-                double newSpeed = 1.0;
-                std::string newPreset, fullscreenInput;
-                std::cout << "Introduceti volum [" << PlayerSettings::getMinVolume() << "-" << PlayerSettings::getMaxVolume() << "], viteza, preset [HD/FHD/4K], fullscreen [0/1] (ex: 80 1.0 FHD 0) sau 'back': ";
-                std::string firstToken;
-                if (!(std::cin >> firstToken) || firstToken == "back") continue;
-                try
+                if (option == 1)
                 {
-                    newVolume = std::stoi(firstToken);
-                }
-                catch (const std::exception &e)
-                {
-                    clearInvalidInput();
-                    std::cout << "Date invalide, operatie anulata (" << e.what() << ")\n";
-                    continue;
-                }
-                if (std::cin >> newSpeed >> newPreset >> fullscreenInput)
-                {
-                    playerSettings.setVolume(newVolume);
-                    playerSettings.setPlaybackSpeed(newSpeed);
-                    playerSettings.applyResolutionPreset(newPreset);
-                    playerSettings.setFullscreen(fullscreenInput == "1" || fullscreenInput == "d");
-                    playlistManager.updateSettings(playerSettings);
-                    std::cout << "Setari noi aplicate si salvate in configFile:\n" << playlistManager.getSettings();
-                }
-                else
-                {
-                    clearInvalidInput();
-                    std::cout << "Date invalide, operatie anulata\n";
-                }
-            }
-            else if (option == 2)
-            {
-                std::cout << "--- Favorite ---\n";
-                const auto &favouriteTracks = playlistManager.getFavouritePlaylist().getFiles();
-                printTracks(favouriteTracks);
-                std::cout << "1 Adauga | 2 Reda | 0 Inapoi: ";
-                int subOption = 0;
-                if (!(std::cin >> subOption) || subOption == 0) { clearInvalidInput(); continue; }
-                if (subOption == 1)
-                {
-                    printTracks(playlistManager.getMediaList());
-                    std::cout << "Introduceti numarul melodiei [1-" << playlistManager.getMediaList().size() << "]: ";
-                    std::size_t trackIndex = 0;
-                    if (std::cin >> trackIndex && trackIndex >= 1 && trackIndex <= playlistManager.getMediaList().size())
+                    std::cout << playerSettings;
+                    int newVolume = playerSettings.getVolume();
+                    double newSpeed = 1.0;
+                    std::string newPreset, fullscreenInput;
+                    std::cout << "Introduceti volum [" << PlayerSettings::getMinVolume() << "-" << PlayerSettings::getMaxVolume() << "], viteza, preset [HD/FHD/4K], fullscreen [0/1] (ex: 80 1.0 FHD 0) sau 'back': ";
+                    std::string firstToken;
+                    if (!(std::cin >> firstToken) || firstToken == "back") continue;
+                    try
                     {
-                        const std::string &trackName = playlistManager.getMediaList()[trackIndex - 1]->getFileName();
-                        if (playlistManager.getFavouritePlaylist().containsFile(trackName))
-                        {
-                            std::cout << "Piesa este deja la favorite.\n";
-                        }
-                        else if (playlistManager.addFavouriteByIndex(trackIndex - 1))
-                        {
-                            playlistManager.savePlaylistsFile(playlistsPath);
-                            std::cout << "Adaugat la favorite.\n";
-                        }
+                        newVolume = std::stoi(firstToken);
                     }
-                    else clearInvalidInput();
-                }
-                else if (subOption == 2)
-                {
-                    if (favouriteTracks.empty())
+                    catch (const std::exception &e)
                     {
-                        std::cout << "Nu exista melodii la favorite.\n";
+                        clearInvalidInput();
+                        std::cout << "Date invalide, operatie anulata (" << e.what() << ")\n";
                         continue;
                     }
-                    std::cout << "Numarul piesei [1-" << favouriteTracks.size() << "], 'all' sau 'back': ";
-                    std::string selection;
-                    if (!(std::cin >> selection) || selection == "back") continue;
-                    if (selection == "all")
+                    if (std::cin >> newSpeed >> newPreset >> fullscreenInput)
                     {
-                        for (const auto &track : favouriteTracks) playTrack(track.get(), playerSettings);
+                        playerSettings.setVolume(newVolume);
+                        playerSettings.setPlaybackSpeed(newSpeed);
+                        playerSettings.applyResolutionPreset(newPreset);
+                        playerSettings.setFullscreen(fullscreenInput == "1" || fullscreenInput == "d");
+                        playlistManager.updateSettings(playerSettings);
+                        std::cout << "Setari noi aplicate si salvate in configFile:\n" << playlistManager.getSettings();
                     }
                     else
                     {
-                        std::size_t trackIndex = std::stoul(selection);
-                        if (trackIndex >= 1 && trackIndex <= favouriteTracks.size()) playTrack(favouriteTracks[trackIndex - 1].get(), playerSettings);
+                        clearInvalidInput();
+                        std::cout << "Date invalide, operatie anulata\n";
                     }
                 }
-            }
-            else if (option == 3)
-            {
-                Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
-                if (!selectedPlaylist) continue;
-                printTracks(selectedPlaylist->getFiles());
-                if (selectedPlaylist->getFiles().empty()) continue;
-                std::cout << "Introduceti numarul melodiei de sters, 'clear' sau 'back': ";
-                std::string deleteInput;
-                if (!(std::cin >> deleteInput) || deleteInput == "back") continue;
-                if (deleteInput == "clear")
+                else if (option == 2)
                 {
-                    selectedPlaylist->clear();
-                    if (selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
-                    std::cout << "Playlist golit.\n";
-                }
-                else
-                {
-                    std::size_t trackIndex = std::stoul(deleteInput);
-                    if (trackIndex >= 1 && trackIndex <= selectedPlaylist->getFiles().size())
+                    std::cout << "--- Favorite ---\n";
+                    const auto &favouriteTracks = playlistManager.getFavouritePlaylist().getFiles();
+                    printTracks(favouriteTracks);
+                    std::cout << "1 Adauga | 2 Reda | 0 Inapoi: ";
+                    int subOption = 0;
+                    if (!(std::cin >> subOption) || subOption == 0) { clearInvalidInput(); continue; }
+                    if (subOption == 1)
                     {
-                        bool removed = selectedPlaylist->removeFile(selectedPlaylist->getFiles()[trackIndex - 1]->getFileName());
-                        if (removed && selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
-                        std::cout << (removed ? "Sters cu succes.\n" : "Nu a fost gasit.\n");
-                    }
-                }
-            }
-            else if (option == 4)
-            {
-                std::cout << "\nFisiere disponibile in biblioteca:\n";
-                const auto &mediaLibrary = playlistManager.getMediaList();
-                printTracks(mediaLibrary);
-                std::cout << "Introduceti numarul [1-" << mediaLibrary.size() << "], 'next', 'pl' sau 'back': ";
-                std::string choice;
-                if (!(std::cin >> choice) || choice == "back") continue;
-                if (choice == "pl")
-                {
-                    Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
-                    if (selectedPlaylist)
-                    {
-                        printTracks(selectedPlaylist->getFiles());
-                        if (selectedPlaylist->getFiles().empty()) continue;
-                        std::cout << "Numarul piesei [1-" << selectedPlaylist->getFiles().size() << "]: ";
+                        printTracks(playlistManager.getMediaList());
+                        std::cout << "Introduceti numarul melodiei [1-" << playlistManager.getMediaList().size() << "]: ";
                         std::size_t trackIndex = 0;
-                        if (std::cin >> trackIndex && trackIndex >= 1 && trackIndex <= selectedPlaylist->getFiles().size())
+                        if (std::cin >> trackIndex && trackIndex >= 1 && trackIndex <= playlistManager.getMediaList().size())
                         {
-                            playTrack(selectedPlaylist->getFiles()[trackIndex - 1].get(), playerSettings);
+                            const std::string &trackName = playlistManager.getMediaList()[trackIndex - 1]->getFileName();
+                            if (playlistManager.getFavouritePlaylist().containsFile(trackName))
+                            {
+                                std::cout << "Piesa este deja la favorite.\n";
+                            }
+                            else if (playlistManager.addFavouriteByIndex(trackIndex - 1))
+                            {
+                                playlistManager.savePlaylistsFile(playlistsPath);
+                                std::cout << "Adaugat la favorite.\n";
+                            }
                         }
                         else clearInvalidInput();
                     }
-                }
-                else if (choice == "next" || choice == "0")
-                {
-                    const mediaFile *currentTrack = playlistManager.playNextInQueue();
-                    std::cout << "Elemente ramase in coada: " << playlistManager.getQueueCount() << "\n";
-                    playTrack(currentTrack, playerSettings);
-                }
-                else
-                {
-                    std::size_t trackIndex = std::stoul(choice);
-                    if (trackIndex >= 1 && trackIndex <= mediaLibrary.size())
+                    else if (subOption == 2)
                     {
-                        const mediaFile *currentTrack = playlistManager.selectTrackByIndex(trackIndex - 1);
-                        std::cout << "Elemente ramase in coada: " << playlistManager.getQueueCount() << "\n";
-                        playTrack(currentTrack, playerSettings);
-                    }
-                }
-            }
-            else if (option == 5)
-            {
-                std::string filePath, customName;
-                std::cout << "Introduceti calea fisierului (sau 'back'): ";
-                if (!std::getline(std::cin >> std::ws, filePath)) continue;
-                filePath = cleanPath(filePath);
-                if (filePath.empty() || filePath == "back") continue;
-                std::cout << "Nume afisat (Enter sau '-' pentru implicit): ";
-                std::getline(std::cin, customName);
-                customName = cleanPath(customName);
-                if (customName == "-") customName.clear();
-
-                auto newMedia = mediaFactory::createFromFile(filePath, customName);
-                if (!newMedia) continue;
-                newMedia->printDetails(std::cout);
-                if (const mediaFile *firstTrack = mainPlaylist.getFrontFile())
-                {
-                    std::cout << "Comparatie cu primul element (" << firstTrack->getFileName() << "): Egal=" << (*newMedia == *firstTrack) << ", Mai mic=" << (*newMedia < *firstTrack) << "\n";
-                }
-                newMedia->writeToCatalog(catalogPath);
-                mainPlaylist.addFile(newMedia->clone());
-                mainPlaylist.addFilePlayNext(newMedia->clone());
-                playlistManager.addMediaToLibrary(std::move(newMedia));
-                std::cout << "Melodie adaugata si salvata in " << catalogPath << "\n";
-            }
-            else if (option == 6)
-            {
-                const auto &savedPlaylists = playlistManager.getSavedPlaylists();
-                std::cout << "\n--- Playlisturi ---\n";
-                std::cout << "  - " << mainPlaylist.getName() << " (" << mainPlaylist.getFileCount() << " piese)\n";
-                std::cout << "  - " << playlistManager.getFavouritePlaylist().getName() << " (" << playlistManager.getFavouritePlaylist().getFileCount() << " piese)\n";
-                for (const auto &savedPlaylist : savedPlaylists) std::cout << "  - " << savedPlaylist.getName() << " (" << savedPlaylist.getFileCount() << " piese)\n";
-
-                std::cout << "1 Creare | 2 Adauga piese | 3 Export M3U | 4 Sterge | 0 Inapoi: ";
-                int subOption = 0;
-                if (!(std::cin >> subOption) || subOption == 0) { clearInvalidInput(); continue; }
-                if (subOption == 1)
-                {
-                    std::string playlistName, trackSelection;
-                    std::cout << "Nume playlist: ";
-                    if (!std::getline(std::cin >> std::ws, playlistName)) continue;
-                    playlistName = cleanPath(playlistName);
-                    Playlist newPlaylist(playlistName, false);
-                    printTracks(playlistManager.getMediaList());
-                    std::cout << "Indecsi (ex: 1 2), 'all' sau 'find <cuvant>': ";
-                    if (std::getline(std::cin >> std::ws, trackSelection))
-                    {
-                        trackSelection = cleanPath(trackSelection);
-                        if (trackSelection == "all")
+                        if (favouriteTracks.empty())
                         {
-                            for (const auto &track : playlistManager.getMediaList()) if (track) newPlaylist.addFile(track->clone());
+                            std::cout << "Nu exista melodii la favorite.\n";
+                            continue;
                         }
-                        else if (trackSelection.rfind("find ", 0) == 0)
+                        std::cout << "Numarul piesei [1-" << favouriteTracks.size() << "], 'all' sau 'back': ";
+                        std::string selection;
+                        if (!(std::cin >> selection) || selection == "back") continue;
+                        if (selection == "all")
                         {
-                            Playlist foundPlaylist = mainPlaylist.searchByName(cleanPath(trackSelection.substr(5)));
-                            for (const auto &track : foundPlaylist.getFiles()) if (track) newPlaylist.addFile(track->clone());
+                            for (const auto &track : favouriteTracks) playTrack(track.get(), playerSettings);
                         }
                         else
                         {
-                            std::istringstream selectionStream(trackSelection);
-                            std::size_t trackIndex = 0;
-                            while (selectionStream >> trackIndex) if (trackIndex >= 1 && trackIndex <= playlistManager.getMediaList().size()) newPlaylist.addFile(playlistManager.getMediaList()[trackIndex - 1]->clone());
+                            std::size_t trackIndex = std::stoul(selection);
+                            if (trackIndex >= 1 && trackIndex <= favouriteTracks.size()) playTrack(favouriteTracks[trackIndex - 1].get(), playerSettings);
                         }
                     }
-                    newPlaylist.exportToM3U(playlistName + ".m3u");
-                    std::cout << "Playlist creat (" << newPlaylist.getFileCount() << " piese, " << newPlaylist.getTotalFileSizeKB() << " KB) si exportat in " << playlistName << ".m3u\n";
-                    playlistManager.addSavedPlaylist(std::move(newPlaylist));
-                    playlistManager.savePlaylistsFile(playlistsPath);
                 }
-                else if (subOption == 3)
+                else if (option == 3)
+                {
+                    Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                    if (!selectedPlaylist) continue;
+                    printTracks(selectedPlaylist->getFiles());
+                    if (selectedPlaylist->getFiles().empty()) continue;
+                    std::cout << "Introduceti numarul melodiei de sters, 'clear' sau 'back': ";
+                    std::string deleteInput;
+                    if (!(std::cin >> deleteInput) || deleteInput == "back") continue;
+                    if (deleteInput == "clear")
+                    {
+                        selectedPlaylist->clear();
+                        if (selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
+                        std::cout << "Playlist golit.\n";
+                    }
+                    else
+                    {
+                        std::size_t trackIndex = std::stoul(deleteInput);
+                        if (trackIndex >= 1 && trackIndex <= selectedPlaylist->getFiles().size())
+                        {
+                            bool removed = selectedPlaylist->removeFile(selectedPlaylist->getFiles()[trackIndex - 1]->getFileName());
+                            if (removed && selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
+                            std::cout << (removed ? "Sters cu succes.\n" : "Nu a fost gasit.\n");
+                        }
+                    }
+                }
+            }
+            catch (const MediaPlayerException &e)
+            {
+                std::cerr << "Eroare operatie: " << e.what() << "\n";
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Input invalid: " << e.what() << "\n";
+            }
+        }
+
+        else if (option >= 4 && option <= 6)
+        {
+            try
+            {
+                if (option == 4)
+                {
+                    std::cout << "\nFisiere disponibile in biblioteca:\n";
+                    const auto &mediaLibrary = playlistManager.getMediaList();
+                    printTracks(mediaLibrary);
+                    std::cout << "Introduceti numarul [1-" << mediaLibrary.size() << "], 'next', 'pl' sau 'back': ";
+                    std::string choice;
+                    if (!(std::cin >> choice) || choice == "back") continue;
+                    if (choice == "pl")
+                    {
+                        Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                        if (selectedPlaylist)
+                        {
+                            printTracks(selectedPlaylist->getFiles());
+                            if (selectedPlaylist->getFiles().empty()) continue;
+                            std::cout << "Numarul piesei [1-" << selectedPlaylist->getFiles().size() << "]: ";
+                            std::size_t trackIndex = 0;
+                            if (std::cin >> trackIndex && trackIndex >= 1 && trackIndex <= selectedPlaylist->getFiles().size())
+                            {
+                                playTrack(selectedPlaylist->getFiles()[trackIndex - 1].get(), playerSettings);
+                            }
+                            else clearInvalidInput();
+                        }
+                    }
+                    else if (choice == "next" || choice == "0")
+                    {
+                        const mediaFile *currentTrack = playlistManager.playNextInQueue();
+                        std::cout << "Elemente ramase in coada: " << playlistManager.getQueueCount() << "\n";
+                        playTrack(currentTrack, playerSettings);
+                    }
+                    else
+                    {
+                        std::size_t trackIndex = std::stoul(choice);
+                        if (trackIndex >= 1 && trackIndex <= mediaLibrary.size())
+                        {
+                            const mediaFile *currentTrack = playlistManager.selectTrackByIndex(trackIndex - 1);
+                            std::cout << "Elemente ramase in coada: " << playlistManager.getQueueCount() << "\n";
+                            playTrack(currentTrack, playerSettings);
+                        }
+                    }
+                }
+                else if (option == 5)
+                {
+                    std::string filePath, customName;
+                    std::cout << "Introduceti calea fisierului (sau 'back'): ";
+                    if (!std::getline(std::cin >> std::ws, filePath)) continue;
+                    filePath = cleanPath(filePath);
+                    if (filePath.empty() || filePath == "back") continue;
+                    std::cout << "Nume afisat (Enter sau '-' pentru implicit): ";
+                    std::getline(std::cin, customName);
+                    customName = cleanPath(customName);
+                    if (customName == "-") customName.clear();
+
+                    auto newMedia = mediaFactory::createFromFile(filePath, customName);
+                    if (!newMedia) continue;
+                    newMedia->printDetails(std::cout);
+                    if (const mediaFile *firstTrack = mainPlaylist.getFrontFile())
+                    {
+                        std::cout << "Comparatie cu primul element (" << firstTrack->getFileName() << "): Egal=" << (*newMedia == *firstTrack) << ", Mai mic=" << (*newMedia < *firstTrack) << "\n";
+                    }
+                    newMedia->writeToCatalog(catalogPath);
+                    mainPlaylist.addFile(newMedia->clone());
+                    mainPlaylist.addFilePlayNext(newMedia->clone());
+                    playlistManager.addMediaToLibrary(std::move(newMedia));
+                    std::cout << "Melodie adaugata si salvata in " << catalogPath << "\n";
+                }
+                else if (option == 6)
+                {
+                    const auto &savedPlaylists = playlistManager.getSavedPlaylists();
+                    std::cout << "\n--- Playlisturi ---\n";
+                    std::cout << "  - " << mainPlaylist.getName() << " (" << mainPlaylist.getFileCount() << " piese)\n";
+                    std::cout << "  - " << playlistManager.getFavouritePlaylist().getName() << " (" << playlistManager.getFavouritePlaylist().getFileCount() << " piese)\n";
+                    for (const auto &savedPlaylist : savedPlaylists) std::cout << "  - " << savedPlaylist.getName() << " (" << savedPlaylist.getFileCount() << " piese)\n";
+
+                    std::cout << "1 Creare | 2 Adauga piese | 3 Export M3U | 4 Sterge | 0 Inapoi: ";
+                    int subOption = 0;
+                    if (!(std::cin >> subOption) || subOption == 0) { clearInvalidInput(); continue; }
+                    if (subOption == 1)
+                    {
+                        std::string playlistName, trackSelection;
+                        std::cout << "Nume playlist: ";
+                        if (!std::getline(std::cin >> std::ws, playlistName)) continue;
+                        playlistName = cleanPath(playlistName);
+                        Playlist newPlaylist(playlistName, false);
+                        printTracks(playlistManager.getMediaList());
+                        std::cout << "Indecsi (ex: 1 2), 'all' sau 'find <cuvant>': ";
+                        if (std::getline(std::cin >> std::ws, trackSelection))
+                        {
+                            trackSelection = cleanPath(trackSelection);
+                            if (trackSelection == "all")
+                            {
+                                for (const auto &track : playlistManager.getMediaList()) if (track) newPlaylist.addFile(track->clone());
+                            }
+                            else if (trackSelection.rfind("find ", 0) == 0)
+                            {
+                                Playlist foundPlaylist = mainPlaylist.searchByName(cleanPath(trackSelection.substr(5)));
+                                for (const auto &track : foundPlaylist.getFiles()) if (track) newPlaylist.addFile(track->clone());
+                            }
+                            else
+                            {
+                                std::istringstream selectionStream(trackSelection);
+                                std::size_t trackIndex = 0;
+                                while (selectionStream >> trackIndex) if (trackIndex >= 1 && trackIndex <= playlistManager.getMediaList().size()) newPlaylist.addFile(playlistManager.getMediaList()[trackIndex - 1]->clone());
+                            }
+                        }
+                        newPlaylist.exportToM3U(playlistName + ".m3u");
+                        std::cout << "Playlist creat (" << newPlaylist.getFileCount() << " piese, " << newPlaylist.getTotalFileSizeKB() << " KB) si exportat in " << playlistName << ".m3u\n";
+                        playlistManager.addSavedPlaylist(std::move(newPlaylist));
+                        playlistManager.savePlaylistsFile(playlistsPath);
+                    }
+                    else if (subOption == 3)
+                    {
+                        const Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                        if (selectedPlaylist)
+                        {
+                            selectedPlaylist->exportToM3U(selectedPlaylist->getName() + ".m3u");
+                            std::cout << "Exportat in " << selectedPlaylist->getName() << ".m3u\n";
+                        }
+                    }
+                    else if (subOption == 2 || subOption == 4)
+                    {
+                        if (savedPlaylists.empty())
+                        {
+                            std::cout << "Nu exista playlisturi salvate. Creeaza unul cu optiunea 1.\n";
+                            continue;
+                        }
+                        for (std::size_t index = 0; index < savedPlaylists.size(); ++index) std::cout << "  [" << (index + 1) << "] " << savedPlaylists[index].getName() << "\n";
+                        std::cout << "Alegeti playlistul [1-" << savedPlaylists.size() << "]: ";
+                        std::size_t playlistIndex = 0;
+                        if (!(std::cin >> playlistIndex) || playlistIndex < 1 || playlistIndex > savedPlaylists.size())
+                        {
+                            clearInvalidInput();
+                            continue;
+                        }
+                        if (subOption == 2)
+                        {
+                            printTracks(playlistManager.getMediaList());
+                            std::cout << "Numarul piesei de adaugat: ";
+                            std::size_t mediaIndex = 0;
+                            if (std::cin >> mediaIndex && mediaIndex >= 1 && mediaIndex <= playlistManager.getMediaList().size())
+                            {
+                                playlistManager.addTrackToSavedPlaylist(playlistIndex - 1, mediaIndex - 1);
+                                playlistManager.savePlaylistsFile(playlistsPath);
+                                std::cout << "Piesa adaugata in playlist.\n";
+                            }
+                            else clearInvalidInput();
+                        }
+                        else if (playlistManager.removeSavedPlaylist(playlistIndex - 1))
+                        {
+                            playlistManager.savePlaylistsFile(playlistsPath);
+                            std::cout << "Playlist sters.\n";
+                        }
+                    }
+                }
+            }
+            catch (const MediaPlayerException &e)
+            {
+                std::cerr << "Eroare operatie: " << e.what() << "\n";
+            }
+            catch (const std::exception &e)
+            {
+                std::cerr << "Input invalid: " << e.what() << "\n";
+            }
+        }
+        else
+        {
+            try
+            {
+                if (option == 7)
+                {
+                    Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
+                    if (!selectedPlaylist) continue;
+                    if (selectedPlaylist->getFileCount() == 0)
+                    {
+                        std::cout << "Playlistul ales este gol.\n";
+                        continue;
+                    }
+                    std::cout << "Playlist curent: " << selectedPlaylist->getName() << " (" << selectedPlaylist->getFileCount() << " piese), Repeat=" << selectedPlaylist->isRepeatAll() << "\n";
+                    selectedPlaylist->toggleRepeatAll();
+                    selectedPlaylist->sortByDuration(false);
+                    selectedPlaylist->playAndRotate(playerSettings, std::cout);
+                    if (selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
+                    std::cout << "Stare playlist dupa sortare si rotire:\n" << *selectedPlaylist << "\n";
+                }
+                else if (option == 8)
                 {
                     const Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
-                    if (selectedPlaylist)
-                    {
-                        selectedPlaylist->exportToM3U(selectedPlaylist->getName() + ".m3u");
-                        std::cout << "Exportat in " << selectedPlaylist->getName() << ".m3u\n";
-                    }
+                    if (!selectedPlaylist) continue;
+                    Playlist audioPlaylist = selectedPlaylist->filterAudioOnly();
+                    Playlist videoPlaylist = selectedPlaylist->filterVideosOnly();
+                    std::cout << "Fisiere Audio: " << audioPlaylist.getFileCount() << " (Durata totala: " << audioPlaylist.getTotalDuration() << "s)\n";
+                    std::cout << "Fisiere Video: " << videoPlaylist.getFileCount() << " (Durata totala: " << videoPlaylist.getTotalDuration() << "s)\n";
+                    selectedPlaylist->analyzePlaylist(std::cout);
                 }
-                else if (subOption == 2 || subOption == 4)
+                else if (option == 9)
                 {
-                    if (savedPlaylists.empty())
-                    {
-                        std::cout << "Nu exista playlisturi salvate. Creeaza unul cu optiunea 1.\n";
-                        continue;
-                    }
-                    for (std::size_t index = 0; index < savedPlaylists.size(); ++index) std::cout << "  [" << (index + 1) << "] " << savedPlaylists[index].getName() << "\n";
-                    std::cout << "Alegeti playlistul [1-" << savedPlaylists.size() << "]: ";
-                    std::size_t playlistIndex = 0;
-                    if (!(std::cin >> playlistIndex) || playlistIndex < 1 || playlistIndex > savedPlaylists.size())
-                    {
-                        clearInvalidInput();
-                        continue;
-                    }
-                    if (subOption == 2)
-                    {
-                        printTracks(playlistManager.getMediaList());
-                        std::cout << "Numarul piesei de adaugat: ";
-                        std::size_t mediaIndex = 0;
-                        if (std::cin >> mediaIndex && mediaIndex >= 1 && mediaIndex <= playlistManager.getMediaList().size())
-                        {
-                            playlistManager.addTrackToSavedPlaylist(playlistIndex - 1, mediaIndex - 1);
-                            playlistManager.savePlaylistsFile(playlistsPath);
-                            std::cout << "Piesa adaugata in playlist.\n";
-                        }
-                        else clearInvalidInput();
-                    }
-                    else if (playlistManager.removeSavedPlaylist(playlistIndex - 1))
-                    {
-                        playlistManager.savePlaylistsFile(playlistsPath);
-                        std::cout << "Playlist sters.\n";
-                    }
+                    playlistManager.updateFolderPath(playlistManager.getFolderPath());
+                    for (const auto &mediaItem : playlistManager.getMediaList()) if (mediaItem) mainPlaylist.addFile(mediaItem->clone());
+                    std::cout << playlistManager << "\n--- Playlist Principal ---\n" << mainPlaylist << "\n";
+                    for (const auto &savedPlaylist : playlistManager.getSavedPlaylists()) std::cout << savedPlaylist << "\n";
                 }
-            }
-            else if (option == 7)
-            {
-                Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
-                if (!selectedPlaylist) continue;
-                if (selectedPlaylist->getFileCount() == 0)
+                else if (option == 10)
                 {
-                    std::cout << "Playlistul ales este gol.\n";
-                    continue;
+                    playlistManager.updateMediaList();
+                    for (const auto &mediaItem : playlistManager.getMediaList()) if (mediaItem) mainPlaylist.addFile(mediaItem->clone());
+                    std::cout << "Folder " << playlistManager.getFolderPath() << " rescanat. Fisiere gasite:\n";
+                    printTracks(playlistManager.getMediaList());
                 }
-                std::cout << "Playlist curent: " << selectedPlaylist->getName() << " (" << selectedPlaylist->getFileCount() << " piese), Repeat=" << selectedPlaylist->isRepeatAll() << "\n";
-                selectedPlaylist->toggleRepeatAll();
-                selectedPlaylist->sortByDuration(false);
-                selectedPlaylist->playAndRotate(playerSettings, std::cout);
-                if (selectedPlaylist != &mainPlaylist) playlistManager.savePlaylistsFile(playlistsPath);
-                std::cout << "Stare playlist dupa sortare si rotire:\n" << *selectedPlaylist << "\n";
+                else if (option == 11)
+                {
+                    printMenu();
+                }
+                else
+                {
+                    std::cout << "Optiune nerecunoscuta: " << option << "\n";
+                }
             }
-            else if (option == 8)
+            catch (const MediaPlayerException &e)
             {
-                const Playlist *selectedPlaylist = pickPlaylist(mainPlaylist, playlistManager);
-                if (!selectedPlaylist) continue;
-                Playlist audioPlaylist = selectedPlaylist->filterAudioOnly();
-                Playlist videoPlaylist = selectedPlaylist->filterVideosOnly();
-                std::cout << "Fisiere Audio: " << audioPlaylist.getFileCount() << " (Durata totala: " << audioPlaylist.getTotalDuration() << "s)\n";
-                std::cout << "Fisiere Video: " << videoPlaylist.getFileCount() << " (Durata totala: " << videoPlaylist.getTotalDuration() << "s)\n";
-                selectedPlaylist->analyzePlaylist(std::cout);
+                std::cerr << "Eroare operatie: " << e.what() << "\n";
             }
-            else if (option == 9)
+            catch (const std::exception &e)
             {
-                playlistManager.updateFolderPath(playlistManager.getFolderPath());
-                for (const auto &mediaItem : playlistManager.getMediaList()) if (mediaItem) mainPlaylist.addFile(mediaItem->clone());
-                std::cout << playlistManager << "\n--- Playlist Principal ---\n" << mainPlaylist << "\n";
-                for (const auto &savedPlaylist : playlistManager.getSavedPlaylists()) std::cout << savedPlaylist << "\n";
+                std::cerr << "Input invalid: " << e.what() << "\n";
             }
-            else if (option == 10)
-            {
-                playlistManager.updateMediaList();
-                for (const auto &mediaItem : playlistManager.getMediaList()) if (mediaItem) mainPlaylist.addFile(mediaItem->clone());
-                std::cout << "Folder " << playlistManager.getFolderPath() << " rescanat. Fisiere gasite:\n";
-                printTracks(playlistManager.getMediaList());
-            }
-            else if (option == 11)
-            {
-                printMenu();
-            }
-            else
-            {
-                std::cout << "Optiune nerecunoscuta: " << option << "\n";
-            }
-        }
-        catch (const MediaPlayerException &e)
-        {
-            std::cerr << "Eroare operatie: " << e.what() << "\n";
-        }
-        catch (const std::exception &e)
-        {
-            std::cerr << "Input invalid: " << e.what() << "\n";
         }
     }
 
